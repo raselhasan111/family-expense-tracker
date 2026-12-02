@@ -2,7 +2,7 @@
 
 import { useSearchParams, useRouter } from 'next/navigation';
 
-export const BOOKS = ['family', 'personal', 'emergency'] as const;
+export const BOOKS = ['family', 'personal', 'emergency', 'savings'] as const;
 export type Book = (typeof BOOKS)[number];
 
 export const asBook = (v: string | null): Book =>
@@ -11,7 +11,7 @@ export const asBook = (v: string | null): Book =>
 // All tab and filter state lives in the URL so a view can be linked, reloaded
 // and restored. Defaults are never written to the query, which keeps links
 // short and makes "is anything filtered?" a simple check.
-const FILTER_KEYS = ['month', 'user', 'tag'];
+const FILTER_KEYS = ['month', 'user', 'tag', 'type'];
 
 export function useFilters() {
     const params = useSearchParams();

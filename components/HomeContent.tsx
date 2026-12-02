@@ -6,6 +6,8 @@ import ExpenseForm from "@/components/ExpenseForm";
 import ExpenseList from "@/components/ExpenseList";
 import EmergencyForm from "@/components/EmergencyForm";
 import EmergencyList from "@/components/EmergencyList";
+import SavingsForm from "@/components/SavingsForm";
+import SavingsList from "@/components/SavingsList";
 import SignIn from "@/components/SignIn";
 import { BOOKS, useFilters, type Book } from "@/lib/useFilters";
 import { Loading } from "@/components/ui";
@@ -38,6 +40,42 @@ export default function HomeContent() {
     setBook(next);
   };
 
+  // An if/else chain rather than a nested ternary: it narrows `book` down to
+  // 'family' | 'personal' before it reaches the expense components, whose prop
+  // type does not include the newer books.
+  function renderBook() {
+    if (book === "emergency") {
+      return (
+        <>
+          <EmergencyForm onEntryAdded={handleExpenseAdded} />
+          <EmergencyList refreshTrigger={refreshTrigger} />
+        </>
+      );
+    }
+    if (book === "savings") {
+      return (
+        <>
+          <SavingsForm onEntryAdded={handleExpenseAdded} />
+          <SavingsList refreshTrigger={refreshTrigger} />
+        </>
+      );
+    }
+    return (
+      <>
+        <ExpenseForm
+          onExpenseAdded={handleExpenseAdded}
+          cashbook={book}
+          existingTags={tags}
+        />
+        <ExpenseList
+          refreshTrigger={refreshTrigger}
+          cashbook={book}
+          onTagsChange={handleTagsChange}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="w-full">
       {/* Cashbook Switcher */}
@@ -47,7 +85,7 @@ export default function HomeContent() {
             <button
               key={b}
               onClick={() => selectBook(b)}
-              className={`flex-1 py-2 px-3 sm:px-5 rounded-xl text-sm font-semibold transition-all capitalize cursor-pointer
+              className={`flex-1 py-2 px-2 sm:px-5 rounded-xl text-xs sm:text-sm font-semibold transition-all capitalize cursor-pointer
                                     ${
                                       book === b
                                         ? "bg-linear-to-r from-blue-600 to-emerald-600 text-white shadow-md"
@@ -65,27 +103,7 @@ export default function HomeContent() {
         {isLoading ? (
           <Loading label="Loading..." />
         ) : isAuthenticated ? (
-          <div key={book}>
-            {book === "emergency" ? (
-              <>
-                <EmergencyForm onEntryAdded={handleExpenseAdded} />
-                <EmergencyList refreshTrigger={refreshTrigger} />
-              </>
-            ) : (
-              <>
-                <ExpenseForm
-                  onExpenseAdded={handleExpenseAdded}
-                  cashbook={book}
-                  existingTags={tags}
-                />
-                <ExpenseList
-                  refreshTrigger={refreshTrigger}
-                  cashbook={book}
-                  onTagsChange={handleTagsChange}
-                />
-              </>
-            )}
-          </div>
+          <div key={book}>{renderBook()}</div>
         ) : (
           <SignIn />
         )}

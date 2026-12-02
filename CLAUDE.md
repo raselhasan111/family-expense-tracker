@@ -69,10 +69,11 @@ belong in them rather than in a feature component.
 
 | Param | Values | Absent means |
 |---|---|---|
-| `book` | `personal` \| `emergency` | `family` |
+| `book` | `personal` \| `emergency` \| `savings` | `family` |
 | `month` | `YYYY-MM` (or absent for `all` on emergency) | expenses → current month; emergency → all time |
 | `user` | an email (family only) | all users |
 | `tag` | a tag, or `~untagged` (personal only) | all tags |
+| `type` | a savings type (savings only) | all types |
 
 - **Defaults are never written** to the URL, so `/` is the default view and "is anything filtered?"
   is just "are any filter params present?" — that drives the **Clear** button.
@@ -118,6 +119,43 @@ A third sheet tab **`Family-Emergency`** (`A:F`) stores family emergency fund en
 - **Balance**: All-time Current Balance = Σ cash-in − Σ cash-out (shown in a summary card, never period-filtered). The two entry lists (cash-ins, cash-outs) each have a month/all period selector.
 - The fund is **shared across all users** — no per-user filter.
 
+### Personal Savings (fourth cashbook)
+
+A fourth sheet tab **`Personal-Savings`** (`A:G`) stores savings entries with columns
+**Date | Name | Email | Note | Amount | Type | Kind**. Like the other extra tabs it must be created by hand.
+
+- **`Kind` is `deposit` or `spend`.** Spending is recorded in its own column rather than as a
+  negative amount, so the sheet stays readable and it matches how the emergency book records
+  cash-in vs cash-out. A row with an empty `Kind` reads as a **deposit** — rows written before
+  spending existed were all deposits, so no backfill is needed.
+- **Only `Cash Savings` can be spent from** (`SPENDABLE_TYPES` in [lib/savings.ts](lib/savings.ts)).
+  A DPS or provident fund cannot be dipped into, so a withdrawal against one would record a fiction.
+  The form only offers the choice for spendable types, and **the route enforces it independently** —
+  hiding a control is not a restriction.
+- **Balances are net.** A type's tile is deposits minus spends, and the client carries a `signed`
+  amount (negative for a spend) so every sum — tiles, grand total and the list total — nets without
+  special cases. A tile that goes negative renders amber rather than emerald. Nothing stops a
+  balance going negative: that would need a read-before-write and would still race.
+- **Private per user.** Unlike Personal expenses (which return every user's rows and filter in the
+  client), [app/api/savings/route.ts](app/api/savings/route.ts) filters to the session's own email
+  **server-side**, comparing trimmed and lowercased — the sheet stores whatever casing the session
+  supplied while the allowlist lowercases, so a strict compare would silently hide a user's rows.
+  The GET response omits `userName`/`userEmail` entirely: every row belongs to the caller.
+- **Savings types are a closed list**, not a derived vocabulary — `SAVINGS_TYPES` in
+  [lib/savings.ts](lib/savings.ts). This is the opposite of how tags work, and deliberately so: the
+  server rejects anything off the list, so a type can never reach a `USER_ENTERED` cell as arbitrary
+  text and cannot be forked by a typo. Adding an account is one line there.
+- The **note** is the only free-text field, so it is the only one carrying the formula guard
+  (`checkNote`). Note that `reason` on the expense and emergency routes has **no** such guard — a
+  pre-existing gap, not a pattern to copy.
+- **The route takes no `book` parameter.** `resolveTab()` in the expenses route falls through to
+  `Family` for anything unrecognised, which is safe only while every book it serves is
+  family-readable; a private book must not share that route.
+- **UI**: [components/SavingsForm.tsx](components/SavingsForm.tsx) (a plain `<select>` of the fixed
+  types; the chosen type is kept after a successful submit so repeat installments are quick) and
+  [components/SavingsList.tsx](components/SavingsList.tsx) (always-visible all-time balance tiles per
+  type, each a toggle filter, then the entries through `TxList` defaulting to All Time).
+
 ### Conventions
 
 - `date` strings are parsed **only** through `ts()`/`inMonth()` in [lib/format.ts](lib/format.ts); the write format (`en-US`, `M/D/YYYY`) and that parsing depend on each other — change them together.
@@ -138,5 +176,6 @@ Required in `.env.local` (not committed):
 
 The `Personal` tab's **Tag** column (F) needs no manual setup — Sheets already provides the column and the API writes into it.
 
-Two tabs must be created by hand in the spreadsheet (in addition to `Family` / `Personal` / `Family-Emergency`):
+Tabs that must be created by hand in the spreadsheet (in addition to `Family` / `Personal` / `Family-Emergency`):
+- **`Personal-Savings`** (`A:G`) — header row `Date | Name | Email | Note | Amount | Type | Kind`. A missing tab surfaces through a dedicated message rather than an opaque 500.
 - **`Login-Codes`** (`A:F`) — email one-time-code state: `Email | CodeHash | ExpiresAt | Attempts | WindowStart | SentCount`. Managed entirely by [lib/otp.ts](lib/otp.ts); no header row needed. Never contains plaintext codes.
