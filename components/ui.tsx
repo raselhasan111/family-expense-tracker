@@ -10,7 +10,12 @@ export const CARD = 'bg-white/10 backdrop-blur-xl border border-white/20 shadow-
 export const PANEL = 'w-full max-w-3xl mx-auto relative z-10';
 export const H2 = 'text-2xl font-bold bg-clip-text text-transparent bg-linear-to-r from-blue-400 to-emerald-400 tracking-tight';
 export const FIELD = 'w-full bg-slate-900/50 border border-slate-700/50 rounded-xl px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all';
-export const DATE_FIELD = `${FIELD} [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-clear-button]:hidden`;
+// iOS Safari gives input[type=date] an intrinsic content width and will not
+// shrink it below that, so `w-full` alone lets the field spill out of its card
+// on a phone. `appearance-none` drops the native sizing and `min-w-0` removes
+// the auto minimum; `::-webkit-date-and-time-value` is where iOS lays the
+// value out, and it centres it by default.
+export const DATE_FIELD = `${FIELD} appearance-none min-w-0 [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-clear-button]:hidden [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:min-w-0`;
 // Base is the EmergencyList variant; ExpenseList appends its own flex sizing.
 export const SELECT = 'bg-slate-900/60 border border-slate-700/50 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all cursor-pointer appearance-none pr-8';
 export const PILL = 'inline-block bg-white/5 border border-white/10 rounded-lg px-2 py-0.5 text-xs text-slate-300';
