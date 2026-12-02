@@ -56,12 +56,14 @@ export function Notice({ kind, children }: { kind: 'ok' | 'bad'; children: React
     );
 }
 
-export const Field = ({ label, htmlFor, className = '', children }: {
-    label: string; htmlFor: string; className?: string; children: React.ReactNode;
+export const Field = ({ label, htmlFor, className = '', optional = false, children }: {
+    label: string; htmlFor: string; className?: string; optional?: boolean; children: React.ReactNode;
 }) => (
     <div className={`space-y-1 ${className}`}>
         <label htmlFor={htmlFor} className="text-sm font-medium text-slate-300 ml-1">
-            {label} <span className="text-rose-400">*</span>
+            {label} {optional
+                ? <span className="text-slate-500 text-xs">(optional)</span>
+                : <span className="text-rose-400">*</span>}
         </label>
         {children}
     </div>
